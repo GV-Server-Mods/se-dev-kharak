@@ -46,7 +46,7 @@ The owner's reference palette for the Northern Kiithid (owner, 2026-11-28). It w
 | Northern Command (UI, emblems) | Accent | Ice Blue | #A7D6F1 | 0.561, -0.493, 0.495 | 202, -49, 50 |
 
 - In the game's desert light, S'jet yellow reads warmer (about #DFA837) and Soban red rustier (about #8C322B). Coalition engine trails and highlights are bright cyan-blue (#2299DD to #4EADE4).
-- Applied so far: COALITION grids are being moved to the S'jet row (hub #823). The other rows are reference only; GAALSIEN, KHAANEPH and DERELICT have no row.
+- Applied so far: COALITION grids use the S'jet row (hub #823, 2026-11-28). The other rows are reference only; GAALSIEN, KHAANEPH and DERELICT have no row.
 - Black is for running gear under `Dust_Armor`. Where a COALITION surface should read dark grey under `Battered_Armor`, paint it Dark Charcoal, not full black (owner, 2026-11-28; hub #823).
 - COALITION wheels are sometimes primary yellow instead of black, when the source material shows them that way. Keep a wheel's existing role when correcting colors (owner, 2026-11-28).
 
