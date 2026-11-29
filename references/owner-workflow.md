@@ -73,6 +73,7 @@ When the owner says "publish <mod>", update its existing Steam Workshop item wit
 5. Log it in the wiki (`log.md`: `publish | <mod> | Workshop <id> @<sha>`) and give the owner the item link.
 
 - `-Visibility Public` (or `Unlisted`, `FriendsOnly`, `Private`) changes visibility, only when the owner asks. Never suggest making an unlisted GVK item public: they borrow other authors' content and stay unlisted under fair-use agreements with those authors (owner, 2026-11-21). SEWT can't rename an item; titles are edited on Steam.
+- `-Thumb` also uploads the deployed `thumb.png` (or `.jpg`) as the Workshop image; without it SEWT keeps the item's old image. Every GVK item uses the standard Deserts of Kharak thumbnail (`GVK_Derelicts	humb.png`) unless it has its own art, and the script refuses MDK2's "MOD / Deployed with MDK2" placeholder (owner, 2026-11-29: "use the standard kharak thumb").
 - `-AddDependencies <id> <id>` adds required items and keeps the existing ones; `-Description <file>` (BBCode) replaces the whole description, only when the owner asks. A dry run's "Dependencies:" line shows only the item's current list, so check the new ones on the Steam page after the push.
 - A description update sends the item through Steam's content check: for a few minutes its page says it is hidden or you lack permission. Wait and reload; don't treat it as a failed push (owner, 2026-11-22).
 - New items (no `modinfo.sbmi` Workshop ID) are still published in game, once; later updates use the script.
