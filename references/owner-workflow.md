@@ -59,6 +59,7 @@ How the GVK server owner wants upstream MES work, in-game tests and GVK project 
 - **No relative dampening on aircraft escorts**: `[EscortUsesRelativeDampening:]` stays `false` on aircraft autopilots. With it on, a wing that passes its slot turns around and flies backwards to reach it, which looks ridiculous (decided around 2026-10-18).
 - **Server not in production** (as of 2026-10-11): rename spawn groups, behaviors, prefabs and IDs outright, with no legacy aliases or "next wipe" deferrals. Mention a real save-compatibility consequence in one line if it matters for launch. Re-check only if the owner says the server is live.
 - **Hub issues**: record a settled decision on its issue in the same session (comment or tick the box). Add every player-facing change to the season's Steam guide issue (Season 11: GV-Server-Mods/GVK-Settings#645) and say so in the reply.
+- **Other people's mods: hub only** (owner, 2026-12-05). A bug or request in a mod or project the owner doesn't own (another author's `GV-Server-Mods` repo such as Merii's GV-AutoRangeBeacon, or any third-party mod) goes on the hub (`GV-Server-Mods/GVK-Settings`) and nowhere else. MES findings go on the hub first too; the owner later posts them to the MES repo or raises them on Discord. Draft for the mod's own repo only when the owner asks, and never post there. (On 2026-11-12 a triage agent opened GV-AutoRangeBeacon#1 and #2 in Merii's repo, and Merii dislikes AI-written work.)
 
 ---
 
