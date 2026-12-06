@@ -1,3 +1,5 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png"><img src=".github/assets/banner-light.png" width="100%" alt="se-dev-kharak: Lore, systems and mod standards for GV: Deserts of Kharak."></picture></p>
+
 # se-dev-kharak: Space Engineers GVK Server Developer Skill & Reference Suite
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
