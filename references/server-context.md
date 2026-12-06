@@ -85,6 +85,8 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
   - SRBM / Odin
   - Drill Blocker
 
+- **A grid with no core** (the `Kharak No Core` profile, 100 blocks, 10 MPs): welders, grinders and drills are switched off (`ShutOff`, limit `Restricted Tools`, max 0; owner, 2026-12-06, hub #644). A player who turns one back on has it switched off again, and adding a core later does not turn them back on. Weapons, shields, production, rotors, pistons, H2 engines, gas generators and interior turrets on that grid take `Damage` (cut to 50% integrity, they keep working); wind/solar and MPs are `ShutOff`, warheads `Damage`.
+
 ---
 
 ## 6. Siegable Shield Generators & Siege Drives (Kamikaze's Mod)
