@@ -27,6 +27,7 @@
 - **Server Authority**:
   - Enforce critical state changes (enabling/disabling blocks, inventory modifications, damage overrides) only when `MyAPIGateway.Multiplayer.IsServer` is `true`.
   - When syncing visual effects or UI to clients, use `MyAPIGateway.Multiplayer.SendMessageToOthers` or ModAPI network handlers.
+  - **Check the sender on the server; on a client, `fromServer` proves nothing.** [HARD] With `RegisterSecureMessageHandler`, the server's handler gets the real sender's Steam id, so sender checks belong there. A client's `SendMessageToOthers` is relayed by the server (`ModMessageBroadcastReliable` is `[Server][BroadcastExcept]`), so the other clients receive it with the server as sender and `fromServer = true` (decompiled SE 1.211.019, `Sandbox.Game/Sandbox/ModAPI/MyModAPIHelper.cs:150-172`, `:303`, `:364`). A client can't tell a server message from another player's broadcast: let a received message change only that client's display, and send anything that spends, moves items or changes settings to the server to check.
 - **Event Lifecycle & Memory Leak Prevention**:
   - Wire up entity events in `UpdateOnceBeforeFrame()` or `Init()`.
   - Always deregister events in `OnRemovedFromScene()` or `Close()`.
