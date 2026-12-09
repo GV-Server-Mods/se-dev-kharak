@@ -15,6 +15,7 @@ How the GVK server owner wants upstream MES work, in-game tests and GVK project 
 ### Posting
 - Draft first. Nothing goes upstream (issues, comments, PRs, review replies) until the owner says "post it". A comment about the evidence is not approval.
 - Settle ambiguous causes with a code check, not an in-game test, then report and wait.
+- **Walk the contributing rules before the owner sees a draft.** Load `se-dev-mes-contributing`, go through each of its rules for the post type (issue, PR, review reply), and list every rule with its result under the draft. Loading the skill while writing isn't the check (owner asked "did you use the contributing check?" on MES #480, 2026-12-06, and again on #483, 2026-12-08).
 
 ### Issue, PR and comment text
 - **Light on code**: two or three code permalinks per post at most, and no more than a couple of backticked snippets in one sentence. A short snippet of the proposed change is fine.
@@ -32,6 +33,8 @@ How the GVK server owner wants upstream MES work, in-game tests and GVK project 
 - **Never delete existing comments**, including commented-out code, unless the code they describe is gone.
 - **Keep the diff minimal**: gate existing code in place with a flag instead of moving blocks. (MES #449 went from 17+/38- to 8+/1- this way.)
 - Check before committing: `git diff master..HEAD | grep "^[+-].*//"`.
+- **Off is -1**: a numeric tag that can be switched off defaults to `-1`, and each bound is gated on its own with `>= 0` (like `MinAccumulatedDamage`/`MaxAccumulatedDamage` in `ConditionProfile.cs`), never a large number standing for "no limit" (enenra on MES #484, 2026-12-08).
+- **Correct spellings in anything MES writes**: templates, wiki text and new tags use the correct spelling (`Persistent...`), as enenra asked on MES #483 (2026-12-08). Check the profile's parser first: an `[MES Event]` still reads only `[PersistantConditionIds:]` (`EventProfile.cs`, master `8be6d64`), so a template switches only once that parse exists.
 
 ### During review
 - Answer review comments with **new commits and a normal push**. Don't rebase or force-push while GitHub shows the PR as mergeable: it marks the maintainer's threads outdated and breaks "changes since your last review". Squashing before the first review is fine.
