@@ -33,6 +33,9 @@
   - Always deregister events in `OnRemovedFromScene()` or `Close()`.
   - Check `if (Entity == null || Entity.MarkedForClose) return;` at the start of component logic.
   - Safely unregister all static handlers and clean up static caches in session `UnloadData()`.
+- **Game Logic Persistence (`MyModStorageComponent`) & `MySync`**:
+  - **Write mod storage on change (and on a timer for ticking state), never in `IsSerialized()` or `SaveData()`.** [HARD] When two or more mods attach a `MyGameLogicComponent` to the same block type, SE wraps them in `MyCompositeGameLogicComponent` (`Sandbox.Game/Sandbox/Game/Entities/MyCompositeGameLogicComponent.cs:11-36`), which does not override `IsSerialized()`. `MyComponentContainer.Serialize` (`VRage.Game/VRage/Game/Components/MyComponentContainer.cs:324-338`) calls `item.IsSerialized()` only on components in the container, hitting `MyComponentBase.IsSerialized()` (`VRage.Game/VRage/Game/Components/MyComponentBase.cs:105-108`, returns `false`), so a mod's override is skipped and its data is lost on every save. Adding a `MyModStorageComponent` inside `IsSerialized()` also throws `Collection was modified` while the container is iterated; create the storage component at init/load instead. `MySessionComponentBase.SaveData()` runs after `GetSector()` (`Sandbox.Game/Sandbox/Game/World/MySession.cs:4408-4418`), so it is too late as a before-save hook for block storage.
+  - **`MySync<T, SyncDirection.FromServer>` on a `MyGameLogicComponent`**: [HARD] `MyEntityComponentBase.OnAddedToContainer` (`VRage.Game/VRage/Game/Components/MyEntityComponentBase.cs:26-33`) calls `SyncType.Append(this)`, so the game creates and wires `MySync` fields automatically when the component attaches. [SOFT] Confirmed in a setk engine run (2026-12-06): values reach late-joining players with no request packet and raise `ValueChanged` on clients. Always null-guard the field before reading or writing.
 
 ---
 
