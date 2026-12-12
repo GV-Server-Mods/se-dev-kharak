@@ -76,6 +76,14 @@ Content\Data\ModAdjuster\
 - **No GVK_ prefix**: ModAdjuster files don't use the `GVK_` prefix — they're always adjustments to existing definitions, never new blocks.
 - **DefExtAPI files are NOT ModAdjuster files**: Files containing `<ModExtensions>` with `<ModComponents>` and `<GameLogicComponent>` entries are Definition Extensions API files, not ModAdjuster files. These attach gamelogic and custom properties to definitions via `DefinitionExtensions.txt` at the Data root, not through ModAdjuster. The `<ModExtensions>` content looks similar to ModAdjuster adjustments but goes through a completely different pipeline (Draygo's DefExtAPI mod, workshop 2756894170). Never move DefExtAPI files into the ModAdjuster folder — doing so causes ModAdjuster to attempt deserializing them as definition adjustments, which leads to NREs when the definitions resolve to unexpected types.
 
+### What an Adjustment Changes [HARD]
+Read in ModAdjuster V2 (Workshop 3017795356, updated 2026-11-17), `Data\Scripts\Adjuster\`:
+- **Load order against `.sbc` mods doesn't matter**: adjustments apply in `LoadData()`, after the game has loaded every mod's definitions (`Session\ModAdjuster.cs:29-38`). Between two ModAdjuster mods that change the same definition, the later one in the world's mod list wins (`:50-66`).
+- **Existing definitions only**: an `Id` the game hasn't loaded is skipped, logging `Failed to find definition` (`:215-232`). New blocks, items and `_NPC` variants go in a `.sbc`.
+- **`<Components>` replaces the block's whole list**: write every component, not just the changed one. Integrity, mass, critical and ownership points and build stages are recomputed. The weld time stays the same unless `<BuildTimeSeconds>` sets it (`Definitions\Blocks\CubeBlock.cs:362-417`); for GVK blocks, take it from the weld-time formula (§4).
+- **`<Prerequisites>` replaces the blueprint's whole recipe**, and a new ingredient is added to the input filter of every production block that has the blueprint, so assemblers accept it (`Definitions\Blueprints.cs:42-54`, `Session\ModAdjuster.cs:136-152`).
+- **`<BlueprintClassEntries>` empties the class first**: the first entry for a class, from any ModAdjuster mod, removes every blueprint already in it (`Session\ModAdjuster.cs:279-280`), so the tab ends up holding only ModAdjuster's entries. To add a blueprint to a shared tab (`Ammo`, `GVKEliteAmmo`, a vanilla class), put the `<Entry>` in a `.sbc` `<BlueprintClassEntries>` instead.
+
 ---
 
 ## 4. Other Mod Details & Cross-File Integrity
