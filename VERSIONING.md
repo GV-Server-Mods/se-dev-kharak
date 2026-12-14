@@ -84,3 +84,11 @@ Whenever a release is cut, follow these steps sequentially:
 > 
 > If a bug or omission is discovered immediately after release, publish a **Patch bump (`v1.0.1`)** rather than moving the existing tag.
 
+---
+
+## 4. Changelog
+
+Record each release here, newest first, and tag it `vX.Y.Z`.
+
+- **1.0.0** (2026-12-13): first tagged release. Covers the server context (zones, grid classes, KOTH sites, economy, story setting), ModAPI and Torch standards, SBC and ModAdjuster conventions, the faction paint palette and the owner's workflow (hub issues, Orca workspaces, Workshop publishing). Lessons added since 2026-12-07: a client cannot trust `fromServer`; MES upstream habits (contributing rules, -1 for off, spellings); block storage lost on save when two game logics share a block, and `MySync` wiring; respawned Safe Zone blocks keep a dead zone id; ModAdjuster replaces whole recipe lists and wipes a blueprint class; setk crashes do full vanilla damage (no Grid Defender); Kharak Arsenal block ids and the G-menu rules (text search ignores `GuiVisible` and variant groups, NPC copies stay Public).
+
