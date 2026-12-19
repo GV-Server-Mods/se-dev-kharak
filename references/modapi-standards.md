@@ -111,3 +111,10 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
 ### 8. Torch RPC Interception & Fallback Etiquette
 - **Never Swallow Player Clicks on Missing State**: When writing Torch prefix patches that intercept Keen network RPCs (e.g. `RemoveBlocksBuiltByID`), always return `true` (allow vanilla execution) if sender identity resolution fails (`senderIdentityId == 0L`). Returning `false` silently drops player input with zero feedback and no server logs.
 
+### 9. Torch Concealment and Mod Blocks
+GVK runs Torch Concealment (gvk-server-config `Instance/Concealment.cfg`: conceal past 5 km from every player, reveal within 4 km, production grids included). What it does to a grid, read in TorchAPI/Concealment `Concealment/ConcealGroup.cs` at 68dda3b [HARD]:
+- **Projectors switch off**: every projector holding a projection is set `Enabled = false` and switched back on at reveal. The plugin keeps that list in memory only, so a restart while concealed leaves those projectors off. A mod watching the projector's `Enabled` or `IsWorking` sees it stop.
+- **Updates stop, the entity stays**: the grid and every child entity leave the update lists (`MyEntities.UnregisterForUpdate` and the game logic's own `UnregisterForUpdate()`) and get entity flag `(EntityFlags)4`, a bit the game's enum doesn't use. Nothing leaves the scene or closes. Block game logic (`UpdateBeforeSimulation100` and the rest) stops; a mod's session component keeps running.
+- **Treat a concealed grid as paused, not gone**: detect it with `(grid.Flags & (EntityFlags)4) != 0` (or a block's own update stamp going stale, for other freeze plugins), keep its jobs and state, and carry on at reveal. GV-MnM's job pause does this (PR #12).
+- **Testing it in setk**: `MyAPIGateway.Entities.UnregisterForUpdate` alone does not stop a block's game logic [SOFT, seen in setk], and the whitelist bars `IMyGameLogicComponent.UnregisterForUpdate` (setk lint MDK01 [HARD]), so a test command can copy only the flag and the entity unregister.
+
