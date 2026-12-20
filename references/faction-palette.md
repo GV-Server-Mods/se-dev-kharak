@@ -24,7 +24,7 @@ The owner's reference palette for the Northern Kiithid (owner, 2026-11-28). It w
 
 | Kiith / use | Role | Name | Hex | ColorMaskHSV `x, y, z` | Picker H, S, V |
 |---|---|---|---|---|---|
-| S'jet (COALITION) | Primary hull | Ochre Yellow | #D49B2A | 0.111, 0.002, 0.381 | 40, 0, 38 |
+| S'jet (COALITION) | Primary hull | Ochre Yellow | #D49B2A | 0.090, -0.120, 0.414 | 32, -12, 41 |
 | S'jet (COALITION) | Trim | Dark Charcoal | #2B2D2F | 0.583, -0.715, -0.266 | 210, -72, -27 |
 | S'jet (COALITION) | Markings | Off-White | #E6E4DD | 0.13, -0.761, 0.452 | 47, -76, 45 |
 | S'jet (COALITION) | Accent | Coalition Orange | #D6571B | 0.053, 0.074, 0.389 | 19, 7, 39 |
@@ -46,7 +46,8 @@ The owner's reference palette for the Northern Kiithid (owner, 2026-11-28). It w
 | Northern Command (UI, emblems) | Accent | Ice Blue | #A7D6F1 | 0.561, -0.493, 0.495 | 202, -49, 50 |
 
 - In the game's desert light, S'jet yellow reads warmer (about #DFA837) and Soban red rustier (about #8C322B). Coalition engine trails and highlights are bright cyan-blue (#2299DD to #4EADE4).
-- Applied so far: COALITION grids use the S'jet row (hub #823, 2026-11-28). The other rows are reference only; GAALSIEN, KHAANEPH and DERELICT have no row.
+- The Ochre Yellow mask is calibrated in game, not converted from the hex: the converted `0.111, 0.002, 0.381` renders yellow-green on `Battered_Armor` (about 212, 171, 2), and `0.090, -0.120, 0.414` matches the Deserts of Kharak render (owner's pick, 2026-12-19; GVK_Derelicts `tools/Update-PrefabPaint.py`, PR #126).
+- Applied so far: COALITION grids use the S'jet row (hub #823, 2026-11-28), and so do the NWM Battlecruiser, NWM Support Cruiser, NWM Patria and NLO Ammo Cache wrecks (`NPC_REPAINT`, PR #130, 2026-12-19). The other rows are reference only; GAALSIEN, KHAANEPH and DERELICT have no row.
 - Black is for running gear under `Dust_Armor`. Where a COALITION surface should read dark grey under `Battered_Armor`, paint it Dark Charcoal, not full black (owner, 2026-11-28; hub #823).
 - COALITION wheels are sometimes primary yellow instead of black, when the source material shows them that way. Keep a wheel's existing role when correcting colors (owner, 2026-11-28).
 
@@ -57,7 +58,7 @@ The owner's reference palette for the Northern Kiithid (owner, 2026-11-28). It w
 | KHAANEPH main hull brown | #401600 | 0.058, 0.2, -0.2 |
 | Cargo container stacks (COALITION stations) | #5E2F22 | 0.036, -0.16, -0.08 |
 
-KHAANEPH-style grids also carry `0.158, -0.48, 0.12` (#918F63, khaki) and `0.05, 0.1, 0.11` (#8F350E), the colors `GVK-Alliance-ToNeutralColor-Manipulation` repaints. The Caiman, Croc and Gator rovers and the Siege Cruisers in the store use this Khaaneph set, not the S'jet one [SOFT: read from the prefabs].
+KHAANEPH-style grids also carry `0.158, -0.48, 0.12` (#918F63, khaki) and `0.05, 0.1, 0.11` (#8F350E), the colors `GVK-Alliance-ToNeutralColor-Manipulation` repaints. The Caiman, Croc and Gator rovers and the Siege Cruiser in the store use this Khaaneph set, not the S'jet one [SOFT: read from the prefabs].
 
 ## Paint style (owner, 2026-11-28)
 
