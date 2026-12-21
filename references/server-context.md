@@ -158,7 +158,7 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
     - `!faction rep <TagA> <TagB>` shows the current value and relation (any player can use it).
     - Never use `all` as `<TagB>`: it sets `<TagA>`'s reputation with every faction and every player identity.
     - `!player rep change` ignores its amount and always sets 1500.
-  - Keep `SpawnStaticTown` false while clearing static grids, so they don't all respawn at once; set it true once the trade stations have spawned.
+  - Statics have no sandbox switch: GVK-Derelicts PR 138 (2026-12-20) removed `SpawnStaticTown` and `KOTHsEnabled`, and every static spawns once a player is within 100 km, so clearing static grids needs no toggle. The switches only staggered spawns because MES counted a spawn with no free prefab slot as done; MES `3d20417` (PR #506) retries it instead.
   - Sandbox booleans are set with `/MES.Debug.ChangeBool.<Name>.<true|false>`; GVK-Derelicts' README lists which encounters read each one.
 - **About 1-2 weeks into the season:** turn on `LargeWrecksEnabled`; open Medium Grids at the start of week 2 and Heavy Grids at week 3 in the Beacon Limiter config (restart needed).
 - **Admin test spawns:** the GVK-Derelicts test spawn groups (`GVK-Test-SpawnGroup-*`) need `GVK_TestSpawns`. Keep it false on the server. In a test world set it true for a test session and false after: while it's true, a random admin spawn (`/MES.SPI` or `/MES.SDE` with no group name) can also pick a test group, though rarely.
