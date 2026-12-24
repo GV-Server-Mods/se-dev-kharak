@@ -136,6 +136,7 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
 
 ## 11. Season Operations (Admin)
 - **Torch stops loading a world with `Value cannot be null. Parameter name: source`**: a mod failed to download. Torch's own "Missing Mods" report crashes on the failed result and hides the cause (`ModsDownloadingPatch.cs` 35-43), so read the `Failed to download mod` line just before it in the Keen log [HARD].
+  - If `workshop_log.txt` in the same folder says `Missing game files` and names another mod's folder, Steam's list of installed mods is out of date: it builds an update from pieces of every mod listed in the instance's `appworkshop_244850.acf`, including mods whose folders were deleted by hand. Taking one mod off the list only moves the error to the next. With Torch stopped, move `content\244850`, `appworkshop_244850.acf` and `downloads` out of the instance folder together, then start Torch so Steam downloads every mod again [SOFT, seen on the S10 test server, 2026-12-13].
 - **World build:**
   - Set the NPC faction relations from §3 with the CrunchUtils Torch plugin ([TheCrunchy/CrunchUtils](https://github.com/TheCrunchy/CrunchUtils), `Commands.cs`, checked at 23dfcdc). Admin only.
     - `!faction rep change <TagA> <TagB> <amount>` sets (doesn't add) the faction-to-faction reputation: 1500 friendly, 0 neutral, -1500 hostile. The 15 commands for §3:
