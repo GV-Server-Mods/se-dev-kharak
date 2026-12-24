@@ -94,6 +94,7 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
 
 ## 6. Siegable Shield Generators & Siege Drives (Kamikaze's Mod)
 - **Shield Generators**: Replaces vanilla safezones. 250m radius, 1W power, refills the jetpack H2 of anyone inside (any switched-on safezone does; GVK_Settings `SafezoneH2.cs`). Non-siegable in Z0 (all shields) and Z1 (player shields only); siegable in Z2–Z3 (hub #640). Two types, Shield Generator (`SafeZoneBlock`) and Type II (`SafeZoneBlockReskin`, Economy2 DLC), share one Block Restrictions cap of 2 per faction and per player, station only, through the world cfg group `ShieldGenerators` (hub #771).
+- **Block Restrictions never scans a grid that spawns already unowned**: it queues a grid's blocks when the owner changes, and an unowned grid starts and stays at owner 0 (`Entity.cs` 353-358, 1113-1128, Workshop 2053202808). Banned blocks on such a grid stay until its ownership changes or a block is added, so a test of the unowned rules spawns the grid owned, then transfers it to nobody [HARD].
 - **Siege Drives**: Built on mobile grids within 3km of target Shield Generator. Costs Siege Chips equal to the shield's charge % (100 at full); an NPC shield costs a flat 25.
 - **Siege Timing**: 30-min drain time (100% to 0%), 15-min recharge time (0% to 100%). Defenders must destroy the attacking Siege Drive (marked with red laser).
 
@@ -134,6 +135,7 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
 ---
 
 ## 11. Season Operations (Admin)
+- **Torch stops loading a world with `Value cannot be null. Parameter name: source`**: a mod failed to download. Torch's own "Missing Mods" report crashes on the failed result and hides the cause (`ModsDownloadingPatch.cs` 35-43), so read the `Failed to download mod` line just before it in the Keen log [HARD].
 - **World build:**
   - Set the NPC faction relations from §3 with the CrunchUtils Torch plugin ([TheCrunchy/CrunchUtils](https://github.com/TheCrunchy/CrunchUtils), `Commands.cs`, checked at 23dfcdc). Admin only.
     - `!faction rep change <TagA> <TagB> <amount>` sets (doesn't add) the faction-to-faction reputation: 1500 friendly, 0 neutral, -1500 hostile. The 15 commands for §3:
