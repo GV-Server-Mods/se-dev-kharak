@@ -74,3 +74,4 @@ A color correction changes `ColorMaskHSV` only; it leaves the skins (`SkinSubtyp
 - Edit `ColorMaskHSV` in the prefab SBC text. Blueprints stored inside projectors carry their own copies, so change those too. Keep CRLF and the BOM.
 - MES `[RecolorGrid:true]` with `[RecolorOld:]`/`[RecolorNew:]` pairs in a manipulation profile repaints a grid as it spawns. It only reaches grids MES spawns, not store grids or projector copies, so use it for per-spawn variants (an alliance's colors), not to fix a prefab's base colors.
 - Store grids have preview icons (GVK_Derelicts `Content/Textures/GUI/Prefabs`). Re-render the icon after recoloring a store grid.
+- Before judging a prefab's colors from a setk picture, check that no local blueprint has the prefab's name: `spawn` and `project` load `%APPDATA%\SpaceEngineers\Blueprints\*\<name>\bp.sbc` before any prefab (SETestKit `setkit/control.py`, `Control.blueprint`), so the picture can show an old blueprint's paint [HARD].
