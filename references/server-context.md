@@ -88,7 +88,7 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
   - SRBM / Odin
   - Drill Blocker
 
-- **A grid with no core** (the `Kharak No Core` profile, 100 blocks, 10 MPs): welders, grinders and drills are switched off (`ShutOff`, limit `Restricted Tools`, max 0; owner, 2026-12-06, hub #644). A player who turns one back on has it switched off again, and adding a core later does not turn them back on. Weapons, shields, production, rotors, pistons, H2 engines, gas generators and interior turrets on that grid take `Damage` (cut to 50% integrity, they keep working); wind/solar and MPs are `ShutOff`, warheads `Damage`.
+- **A grid with no core** (the `Kharak No Core` profile, 100 blocks, 10 MPs): welders, grinders and drills are switched off (`ShutOff`, limit `Restricted Tools`, max 0; owner, 2026-12-06, hub #644). A player who turns one back on has it switched off again, and adding a core later does not turn them back on. Weapons, shields, production, rotors, pistons, H2 engines, gas generators and interior turrets on that grid take `Damage` (cut to 50% integrity, they keep working); wind/solar and MPs are `ShutOff`, warheads `Damage`. Decided 2026-12-25, not yet shipped (hub #920, GVK-ShipCoreFramework PR #12): `Restricted` goes to `ShutOff` too, and only warheads and `H NPC Blocks` (own limit `Restricted NPC Blocks`, all banned for players in Block Restrictions) keep `Damage`, because Ship Core can apply `Damage` twice in one tick and destroy the block.
 
 ---
 
