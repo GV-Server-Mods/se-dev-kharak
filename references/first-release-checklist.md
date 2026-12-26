@@ -30,7 +30,8 @@ Pick the vanilla block that does the same job. Compare the definition field by f
 
 Load `elements-of-style`. Keep the text in `Docs/workshop-description.txt`, in BBCode.
 
-- [ ] Opens with why a player would want it, with numbers from tests. Then: the blocks, what they do, questions, server owners, reuploads, credits.
+- [ ] The first line is one plain sentence that sums up the mod, above any heading. Many mod lists show only that line, and a page that starts with a heading gets cut off there and looks amateur (owner, 2026-12-25).
+- [ ] Next comes why a player would want it, with numbers from tests. Then: the blocks, what they do, questions, server owners, reuploads, credits.
 - [ ] Written for players who know the game. One line lists the vanilla features the mod supports (build stages, LODs, variant groups, G-menu categories, recipes, research, block limits, paint and skins); how those features work is left out (owner, 2026-12-25: "This isn't the place to teach them").
 - [ ] Every line tells the reader something new, once. Cut the obvious ("The tie-down loops are decoration") and the repeated ("ask me first; you need my permission").
 - [ ] Each `[h2]` heading sits directly under the line before it. Steam adds its own space there, so a blank line only makes the page longer (owner, 2026-12-25).
