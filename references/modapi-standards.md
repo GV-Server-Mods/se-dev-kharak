@@ -105,6 +105,7 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
     LastDamageTimes[slim.CubeGrid.EntityId] = DateTime.UtcNow;
     ```
 - **Zero-Allocation Enum Equality**: Never stringify enums (`relation.ToString().Equals(...)`). Calling `.ToString()` on an enum allocates a heap string and burns GC cycles. Always compare enums directly (`relation == MyRelationsBetweenPlayers.Enemies`).
+- **Judge a block's damage by `Integrity / MaxIntegrity`** [HARD, server code 1.211]. `MySlimBlock.MaxDeformation` is a cached value that a dedicated server never refreshes in play (`MySlimBlock.cs:925-937`, `:1499`; the server branch of `MyCubeGrid.UpdateDirtyRegion` only clears the region): it reads 0, or sticks after a weld. `DeformationRatio` is the definition's multiplier, not how dented the block is. Collision dents cost integrity.
 
 ### 4. Memory Leak Prevention & Static Collection Lifecycle
 - **Entity Eviction on World Removal**: In long-running servers, static dictionaries tracking grid IDs (e.g. cooldowns, damage timestamps) grow monotonically and leak memory indefinitely. Always hook `MyEntities.OnEntityRemove` in `Init()` to evict entities when they close or despawn, and unhook in `Cleanup()`.
