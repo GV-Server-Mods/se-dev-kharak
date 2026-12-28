@@ -76,6 +76,31 @@ Content\Data\ModAdjuster\
 - **No GVK_ prefix**: ModAdjuster files don't use the `GVK_` prefix — they're always adjustments to existing definitions, never new blocks.
 - **DefExtAPI files are NOT ModAdjuster files**: Files containing `<ModExtensions>` with `<ModComponents>` and `<GameLogicComponent>` entries are Definition Extensions API files, not ModAdjuster files. These attach gamelogic and custom properties to definitions via `DefinitionExtensions.txt` at the Data root, not through ModAdjuster. The `<ModExtensions>` content looks similar to ModAdjuster adjustments but goes through a completely different pipeline (Draygo's DefExtAPI mod, workshop 2756894170). Never move DefExtAPI files into the ModAdjuster folder — doing so causes ModAdjuster to attempt deserializing them as definition adjustments, which leads to NREs when the definitions resolve to unexpected types.
 
+### File Skeleton [HARD]
+A ModAdjuster file uses the `.sbc` wrapper: `<Definitions>`, then the list element Keen's files use (`<CubeBlocks>`, `<Blueprints>`, `<Components>`, `<PhysicalItems>`...), then one entry per definition with its `Id`. Write only the fields you change: ModAdjuster copies a field only when the file sets it (nullable fields, `Definitions\Blocks\FunctionalBlocks.cs`), and an unset `CriticalComponent` keeps the block's own (`Definitions\Blocks\CubeBlock.cs:361`). From GVK_Settings `CubeBlocks\CubeBlocks_Thrusters.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<Definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+	<CubeBlocks>
+		<Definition xsi:type="MyObjectBuilder_ThrustDefinition">
+			<Id>
+				<TypeId>Thrust</TypeId>
+				<SubtypeId>LargeBlockLargeHydrogenThrust</SubtypeId>
+			</Id>
+			<Components>
+				<Component Subtype="SteelPlate" Count="100"/>
+				<!-- every component, in order: the list replaces the block's whole list -->
+			</Components>
+			<CriticalComponent Subtype="LargeTube" Index="0"/>
+			<BuildTimeSeconds>100</BuildTimeSeconds>
+		</Definition>
+	</CubeBlocks>
+</Definitions>
+```
+
+- **`xsi:type` names ModAdjuster's own class, not Keen's.** It strips `MyObjectBuilder_` from every line holding `xsi:type=` and deserializes into its own classes (`Session\ModAdjuster.cs:84-101`), so a type it has no class for fails the whole file, and the error lands only in ModAdjuster's log. Use a type that `Definitions\` defines (`ThrustDefinition`, `CubeBlockDefinition`...), as the existing GVK files do.
+
 ### What an Adjustment Changes [HARD]
 Read in ModAdjuster V2 (Workshop 3017795356, updated 2026-11-17), `Data\Scripts\Adjuster\`:
 - **Load order against `.sbc` mods doesn't matter**: adjustments apply in `LoadData()`, after the game has loaded every mod's definitions (`Session\ModAdjuster.cs:29-38`). Between two ModAdjuster mods that change the same definition, the later one in the world's mod list wins (`:50-66`).
