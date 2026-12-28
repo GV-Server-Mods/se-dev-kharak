@@ -28,8 +28,8 @@ The skill partitions deep server lore, gameplay systems, and low-level engine en
 | :--- | :--- |
 | **[`SKILL.md`](./SKILL.md)** | Core engineering mandates (Automated enforcement, 60 TPS sim-speed, multiplayer integrity), reference links, and quick-reference coordinate/zone cheatsheets. |
 | **[`references/server-context.md`](./references/server-context.md)** | Server lore, factions (`COALITION`, `GAALSIEN`, etc.), dynamic alliances, zone architecture (Zone 0 to 3), grid classes & UP/MP point caps, siegable shields & siege drives, KOTH encounters, cleanup cadence, economy (CUs/RUs/scrap), and custom logistics. |
-| **[`references/modapi-standards.md`](./references/modapi-standards.md)** | Physics/Havok/Clang mitigation, 60 TPS sim-speed mandates, multiplayer synchronization, Torch PatchManager vs HarmonyLib, Zero Empty Catch rule, SE type system & polymorphism, DamageSystem hot-path realities, memory leak prevention, PCU authorship semantics, and async disk I/O. |
-| **[`references/sbc-conventions.md`](./references/sbc-conventions.md)** | SBC file layout (`CubeBlocks_*.sbc` vs `GVK_*.sbc`), single `<SubtypeId>` rule, ModAdjuster folder structure & naming rules, DefExtAPI distinction, C# XML documentation standards, and the Comment & Documentation Budget. |
+| **[`references/modapi-standards.md`](./references/modapi-standards.md)** | Physics/Havok/Clang mitigation, 60 TPS sim-speed mandates, multiplayer synchronization, Torch PatchManager vs HarmonyLib, Zero Empty Catch rule, SE type system & polymorphism, DamageSystem hot-path realities, memory leak prevention, PCU authorship semantics, async disk I/O, C# XML documentation standards, and the Comment & Documentation Budget. |
+| **[`references/sbc-conventions.md`](./references/sbc-conventions.md)** | SBC file layout (`CubeBlocks_*.sbc` vs `GVK_*.sbc`), single `<SubtypeId>` rule, ModAdjuster folder structure & naming rules, DefExtAPI distinction, block build times, weapon and ammo costs, and Kharak Arsenal ids. |
 
 ---
 

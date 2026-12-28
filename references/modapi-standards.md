@@ -1,5 +1,7 @@
 # Space Engineers ModAPI C# & Torch Plugin Standards
 
+Contents: §1 physics and Havok; §2 performance (60 TPS); §3 multiplayer sync and persistence; §4 Torch PatchManager; §5 client plugins; §6 terminal controls and block access; §7 exceptions; §8 blocks, grids and links; §9 memory and static state; §10 PCU and ownership; §11 client UI and text; §12 Torch RPC patches; §13 Torch Concealment; §14 reading Ship Core Framework; §15 comments and documentation budget
+
 ## 1. Physics, Havok & Voxel-Clang Mitigation (High Server Priority)
 - **Voxel Phasing & Solver Saturation**: High-speed rover impacts against voxels can tunnel rigid bodies past the surface, trapping them in continuous Havok collision solver loops (cratering server sim-speed to 0.2 and summoning Clang).
 - **Anti-Clang Engineering Standards**:
@@ -12,6 +14,7 @@
 ---
 
 ## 2. Performance & Sim-Speed (Target: 60 TPS Server Health)
+Sim speed is shared by every player on the server, so one slow handler slows everyone. General mod performance (C# 6 limits, profiler, parallel work): the `se-mod-performance` skill. GVK's rules and the traps it has hit:
 - **Zero Allocations in Hot Paths**:
   - Never allocate objects (`new List`, LINQ queries, lambdas/closures, boxing) in `UpdateBeforeSimulation()` or `UpdateAfterSimulation()`.
   - Prefer cached arrays or reusable `List<T>` buffers with `.Clear()`.
@@ -20,12 +23,26 @@
   - Use `UpdateBeforeSimulation10()` only for responsive gameplay mechanics.
 - **Math Optimization**:
   - Always use `Vector3D.DistanceSquared(a, b) < radiusSquared` instead of `Vector3D.Distance()`.
-- **Thread Safety & Static Collections**:
-  - Use dedicated lock objects (`private static readonly object beaconLock = new object();`) when managing shared static manager lists accessed across blocks or events.
+- **Zero-allocation enum equality**: Never stringify enums (`relation.ToString().Equals(...)`). Calling `.ToString()` on an enum allocates a heap string and burns GC cycles. Always compare enums directly (`relation == MyRelationsBetweenPlayers.Enemies`).
+
+### DamageSystem hot path
+- **DamageSystem Target Realities**: `RaiseAfterDamageApplied` / `RegisterAfterDamageHandler` fires thousands of times per second during combat (every grinder tick, deformation pulse, and fragment impact).
+  - In Keen's engine, grid damage events **exclusively pass concrete `MySlimBlock` targets**. Fat blocks (`MyCubeBlock`) and `MyCubeGrid` instances are never passed to this event.
+  - Never allocate objects, run LINQ, format strings, or execute `try/catch` inside damage handlers. Collapse dispatch logic to:
+    ```csharp
+    if (info.Amount <= 0f) return;
+    var slim = target as MySlimBlock;
+    if (slim?.CubeGrid == null) return;
+    LastDamageTimes[slim.CubeGrid.EntityId] = DateTime.UtcNow;
+    ```
+
+### Disk I/O off the game thread
+- **Ban Synchronous Disk I/O on Game Thread**: Never call `File.AppendAllText`, `File.WriteAllText`, or blocking file streams on the game simulation thread. Disk contention or anti-virus scanning will cause sim-speed hitches.
+- **Thread Pool Offloading**: Offload dedicated audit logs and file writes to `ThreadPool.QueueUserWorkItem` with a dedicated lock object to ensure sequential writes without stalling the simulation.
 
 ---
 
-## 3. Multiplayer Synchronization & Architecture
+## 3. Multiplayer Synchronization & Persistence
 - **Server Authority**:
   - Enforce critical state changes (enabling/disabling blocks, inventory modifications, damage overrides) only when `MyAPIGateway.Multiplayer.IsServer` is `true`.
   - When syncing visual effects or UI to clients, use `MyAPIGateway.Multiplayer.SendMessageToOthers` or ModAPI network handlers.
@@ -48,9 +65,7 @@
 
 ---
 
-## 4. C# ModAPI & Torch Plugin Engineering Standards
-
-### Patching Engines: Torch PatchManager Is NOT Harmony
+## 4. Torch PatchManager Is Not Harmony
 - **GVK Torch plugins patch via `Torch.Managers.PatchManager`** (`PatchContext`/`GetPattern` + `Prefixes`/`Suffixes`/`Transpilers`), which is Torch's own MSIL rewriter (`DecoratedMethod`) - not HarmonyLib. The API is Harmony-*shaped* (a prefix returning `false` skips the original, etc.); the machinery is not Harmony. Commit works by writing a raw jump into the JIT'd method prologue (`AssemblyMemory.WriteJump`), with byte-level revert on unload.
 - **Modern Torch installs ship no `0Harmony.dll`** and `Torch.dll` contains no HarmonyLib. Never add a `Lib.Harmony`/`0Harmony` reference to a Torch plugin, and never assume Harmony tooling (`Harmony.GetPatchInfo`, `AccessTools`, `[HarmonyPatch]` attributes, Harmony owner IDs) exists or can see Torch patches - it cannot. Torch detours live in `PatchManager.GetPattern(method)`'s rewrite pattern, not in any Harmony registry.
 - **Raw-Harmony plugins are a different ecosystem**: Pulsar client plugins (PluginHub) and Magnetar/Quasar server plugins (MagnetarHub) - the `se-dev-plugin` skill ecosystem, e.g. `viktor-ferenczi/se-performance-improvements` - ship and use their own HarmonyLib. Same patch concepts, separate registries, separate IL rewriters.
@@ -60,14 +75,18 @@
 - **A patch on a tiny method never runs, though Torch logs it as applied** [HARD, read in the server's compiled code and seen in game; PhysicsOptimizations PR #3]: the .NET JIT copies a non-virtual method of 16 bytes of IL or less into its callers, so nothing calls the patched one. `MyProductionBlock.RemoveFirstQueueItemAnnounce` (10 bytes) is one. Patch the method it calls or its caller, and have the plugin's startup audit warn about targets this small.
 - **Verify, don't recite**: claims about what wraps what and who ships what are checked against the actual binaries/source (scan `Torch.dll` for `HarmonyLib` strings, read TorchAPI source), not community lore. Legacy "Torch wraps Harmony" facts are obsolete.
 
-### Client Plugins: Ship Input, the Camera and Block Writes
+---
+
+## 5. Client Plugins: Ship Input, the Camera and Block Writes
 Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three engine traps, all read in the decompiled game code (SE 1.211.019) [HARD]:
 - **A prefix that changes `MyShipController.MoveAndRotate` input runs only on the outer call**: guard it with a re-entrancy flag set in the prefix and cleared in a finalizer. In a seat that isn't the grid's main controller (passenger seat, second cockpit), `MoveAndRotate` stores its input in the `m_clientState` sync value, and `ClientStateOnValueChanged` calls `MoveAndRotate` again on clients. Vanilla stops because the nested call stores an equal value; a prefix that changes the input every call never settles and overflows the stack, crashing the game (`MyShipController.cs` 956, 1552-1566, 1819-1838; `VRage/Sync/Sync.cs` equal values return early).
 - **Gate camera-dependent patches on the live view**: check that `MySession.Static.CameraController` is the cockpit and `!IsInFirstPersonView` in the patch that acts. `MySession.Update` calls `MyThirdPersonSpectator.Static.Update()` only outside first person (`MySession.cs` 2587-2590), so state a patch on it keeps or clears goes stale when the player presses V, and a HUD or input patch reading that state keeps acting in first person.
 - **Check `block.HasLocalPlayerAccess()` before a client writes a block's Custom Data**: the write is a server event validated for access and ownership (`MyTerminalBlock.OnCustomDataChanged`), and the server kicks a client whose relation to the owner is not Owner, FactionShare or NoOwnership, unless it is an admin with Use terminals (`MyReplicableRightsValidator.HasRights`). `HasLocalPlayerAccess()` checks the same relations. When the check fails, offer the text another way, such as the clipboard (`VRage.Utils.MyClipboardHelper.SetClipboard`).
 - **An empty block in decompiled client code can be a loop the decompiler dropped**: read the same method in the server decompile (`~/.se-dev/server-code`) before trusting it. `MyTerminalBlock.HasPlayerAccessToBlockWithoutOwnership` ends in an empty `BigOwners` check on the client, which reads as "only unowned grids pass"; the server copy shows the loop that also passes the grid's owner and their faction [HARD, both copies read].
 
-### Terminal Controls, Block Access and Equip Guards
+---
+
+## 6. Terminal Controls, Block Access and Equip Guards
 
 - **Add a terminal control only once a block of that type exists** [HARD]. The game builds a type's own controls when its first block is made, and only if the type has no list yet; `TerminalControls.AddControl<T>` makes that list (`MyTerminalControlFactory.cs:26-33`, `:321-328`). `AddAction<T>`, `RemoveAction<T>`, `GetActions<T>` and `GetControls<T>` make it too (`MyTerminalControls.cs:79`, `:371`, `:383`); `CreateControl<T>` and `CreateAction<T>` don't. On a client that joins a server, `BeforeStart` runs before any grid arrives, so one early `AddAction<IMyProjector>` hid every projector control for joining players. Added in a session's `BeforeStart` on a world with no such block, your control is the only one the block ever shows (no Height, Strength or Power on a suspension). Add it from the block's game logic instead: the first one's `UpdateOnceBeforeFrame`, once per session.
 - **A mod's toolbar action can take a typed number, by borrowing the thruster's dialog** [HARD, `MyThrust.cs:469-476`, `MyTerminalControlExtensions.cs:45-78`; seen working in game 2026-12-26]. The value is stored on the toolbar slot (`IMyTerminalAction.ParameterDefinitions`, `ActionWithParameters`).
@@ -77,8 +96,11 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
 - **`HasPlayerAccess` lets enemies into a block that can't be owned** [HARD]. A suspension, or any block without a computer, has no owner, which counts as friendly. The game checks these by the grid, which mods can't call (`MyTerminalBlock.cs:810-840`, `:917-937`). When a server handles a client's message for such a block, do the same check from `CubeGrid.BigOwners`: allow it if there are none, or the player is one or shares a faction with one, or is an admin using terminals.
 - **A guard on equipping a hand tool gets the item's id, not the tool's** [HARD]. The toolbar and the inventory pass `PhysicalGunObject/HandDrillItem` to `MyCharacter.CanSwitchToWeapon`, not `HandDrill/HandDrill` (`MyCharacter.cs:7225-7238`, `:8287-8325`), so a check against `MyObjectBuilder_HandDrill` never fires. Look the tool up with `MyDefinitionManager.TryGetHandItemForPhysicalItem(id)` and check its type, which covers modded tools too.
 - **A projection hangs from the first block in its blueprint** [HARD, `MyProjectorClipboard.cs:167-172`; engine test 2026-12-26 with the Multigrid Projector plugin]. The projector's offset places that block, and the rest follows from it. Two blueprints of the same shape that list a different block first sit in different places at the same offset, so far fewer blocks count as buildable (1 instead of 9 in the test). The order of the other blocks changes nothing. When you generate or edit a blueprint, keep the first block first, or move the offset by the difference between the two blocks' positions.
+- **Keep a terminal action valid for `ButtonPanel` if scripts should reach it**: a programmable block's `GetActionWithName` and `ApplyAction` return only actions valid for that toolbar type (`MyTerminalControlFactoryHelper.cs` 67-84), so an action whose `InvalidToolbarTypes` lists every type does nothing from a script, with no error [HARD].
 
-### 1. Exception Handling & The Zero Empty Catch Rule
+---
+
+## 7. Exceptions & the Zero Empty Catch Rule
 - **Empty `catch { }` is strictly banned**: Empty catch blocks swallow critical engine failures, mask Keen interface regressions, and make debugging impossible.
 - **The Catch Cost**: Catching an exception in .NET triggers stack unwinding, metadata token lookups, and stack frame allocations costing several milliseconds of CPU time. In tick updates or damage handlers, caught exceptions will instantly collapse 60 TPS server sim-speed.
 - **Defensive Null Guards First**: Always prefer direct precondition checks over `try/catch`:
@@ -88,35 +110,29 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
 - **Delegate Unhooking Does Not Throw**: C# delegate subtraction (`-=`) is null-safe and thread-safe. Never wrap event unhooking in `try/catch`.
 - **Log Exceptions With Context**: If an exception must be caught (e.g. disk I/O or network serialization), always catch the specific exception type and log it with context at `Warn` or `Error`. Never use bare `catch { }`.
 
-### 2. Space Engineers Type System & Polymorphism
+---
+
+## 8. Blocks, Grids and Links
 - **Beware the Deep Inheritance Chain**: In Keen's engine, block hierarchy is deep:
   `MyEntity` → `MyCubeBlock` → `MyTerminalBlock` → `MyFunctionalBlock` → `MyBeacon` (as well as doors, reactors, batteries, etc.).
   Never assume a functional block is not a terminal block (`slim.FatBlock is MyTerminalBlock` is `true` for all functional blocks).
 - **Program to ModAPI Interfaces (`IMy...`)**:
   Always prefer interfaces (`IMyBeacon`, `IMyTerminalBlock`, `IMyPowerProducer`) over concrete classes (`MyBeacon`). Interfaces guarantee seamless support for modded blocks, DLC variants, and framework expansions without hardcoded subtype IDs.
-- **Keep a terminal action valid for `ButtonPanel` if scripts should reach it**: a programmable block's `GetActionWithName` and `ApplyAction` return only actions valid for that toolbar type (`MyTerminalControlFactoryHelper.cs` 67-84), so an action whose `InvalidToolbarTypes` lists every type does nothing from a script, with no error [HARD].
-
 - **"Are these two grids docked?" is a question for the Physical group** [HARD, decompiled 1.211.019]. A locked landing gear makes only a Physical link (`MyLandingGear.cs:1218`), and so does a connector with Trading Mode on at either end (`MyShipConnector.cs:2056-2060`). Other connectors add Logical (any powered one adds Electrical); rotors, pistons and suspensions add Logical and Mechanical (`MyMechanicalConnectionBlockBase.cs:757-760`). The Physical group holds the ship's own subgrids too: leave out its Mechanical group. A grid locked to voxels has no link: ask its landing gear.
 - **People aboard are in `MyCubeGrid.OccupiedBlocks`** (passengers, cryo sleepers, players who logged off in a seat); the control system knows only who steers.
-
-### 3. Hot-Path Optimization (DamageSystem & Ticks)
-- **DamageSystem Target Realities**: `RaiseAfterDamageApplied` / `RegisterAfterDamageHandler` fires thousands of times per second during combat (every grinder tick, deformation pulse, and fragment impact).
-  - In Keen's engine, grid damage events **exclusively pass concrete `MySlimBlock` targets**. Fat blocks (`MyCubeBlock`) and `MyCubeGrid` instances are never passed to this event.
-  - Never allocate objects, run LINQ, format strings, or execute `try/catch` inside damage handlers. Collapse dispatch logic to:
-    ```csharp
-    if (info.Amount <= 0f) return;
-    var slim = target as MySlimBlock;
-    if (slim?.CubeGrid == null) return;
-    LastDamageTimes[slim.CubeGrid.EntityId] = DateTime.UtcNow;
-    ```
-- **Zero-Allocation Enum Equality**: Never stringify enums (`relation.ToString().Equals(...)`). Calling `.ToString()` on an enum allocates a heap string and burns GC cycles. Always compare enums directly (`relation == MyRelationsBetweenPlayers.Enemies`).
 - **Judge a block's damage by `Integrity / MaxIntegrity`** [HARD, server code 1.211]. `MySlimBlock.MaxDeformation` is a cached value that a dedicated server never refreshes in play (`MySlimBlock.cs:925-937`, `:1499`; the server branch of `MyCubeGrid.UpdateDirtyRegion` only clears the region): it reads 0, or sticks after a weld. `DeformationRatio` is the definition's multiplier, not how dented the block is. Collision dents cost integrity.
 
-### 4. Memory Leak Prevention & Static Collection Lifecycle
+---
+
+## 9. Memory Leaks & Static State
 - **Entity Eviction on World Removal**: In long-running servers, static dictionaries tracking grid IDs (e.g. cooldowns, damage timestamps) grow monotonically and leak memory indefinitely. Always hook `MyEntities.OnEntityRemove` in `Init()` to evict entities when they close or despawn, and unhook in `Cleanup()`.
 - **Cold-Path Pruning**: Sweep expired cache entries only on cold paths (e.g. admin commands, player interactions, or stepped 1000-tick intervals), never in hot simulation frames or damage loops.
+- **Thread Safety & Static Collections**:
+  - Use dedicated lock objects (`private static readonly object beaconLock = new object();`) when managing shared static manager lists accessed across blocks or events.
 
-### 5. PCU Authorship Semantics
+---
+
+## 10. PCU, Ownership & Authorship
 - **Grid PCU vs. Player Limits**:
   - `grid.BlocksPCU` represents the total PCU of **all** blocks on that physical grid regardless of author. Use it strictly for **physical grid size caps**.
   - `grid.TransferBlocksBuiltByID(senderId, ...)` only transfers and refunds blocks built by that specific player (`slim.BuiltBy == senderId`).
@@ -126,7 +142,9 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
   - Setting a block to Nobody clears `Owner` and keeps `BuiltBy`.
 - **`BigOwners` counts only functional blocks, `SmallOwners` every owned one** (`MyCubeGridOwnershipManager.cs:45-127`) [HARD], so a new grid has no big owner until its first owned block works. A subgrid on a rotor, piston or suspension returns its parent's (`MyCubeGrid.cs:3232-3266`). Ship Core uses `BigOwners` for a grid without a core (`Utils.Grid.cs`, `GetMajorityOwnerId`); a rule that must agree with it uses the same list.
 
-### 6. Client Presentation, UI & Internationalization
+---
+
+## 11. Client Presentation, UI & Internationalization
 - **HUDs and game screens use the SE 1.211 screen API, not Text HUD API**: GVK_Settings draws its nav HUD, satellite map, settings screen and KOTH capture panel with `MyScreenSpaceSprite`/`MyScreenSpaceText` and opens screens with `MyModScreen` (since 2026-11-23). New GVK client UI follows it: no new Text HUD API dependency, no F2 menu; settings go on a GVK screen. Wrap every `MyModScreen` callback you override in try/catch (`OnHandleInput`, `OnDraw`, `OnClosed`, and also `OnCancelling`, `OnUpdate`, `OnOpened`, `OnLayoutChanged`), because the game calls all of them with no catch of its own (`MyModScreen.cs` `HandleUnhandledInput`, `Draw`, `Canceling`, `Update`); close a failed screen with `CloseNow()`, since a fading `Close()` of a screen opened that frame is lost, and make a new `MyModScreen` for each open, since the game's late removal of a closed host closes a reopen on the same instance; at most 4 mod screens can be open, so handle a refused `Open()`. Text HUD API stays in the GVK collection only because third-party mods (WC Radar, Build Info, Ship Core Framework) need it. [HARD]
 - **HUD text only where the picture needs it** [owner, 2026-12-27, on the ship radar]: before adding a label, check what the drawing, a number or another label already says, and leave out what repeats it. With distances written on the range rings, "rings in km" and the name of the scale both went; the range readout's own unit covers the rest. The scale's name belongs in the setting, and it must be the right one: a square-root scale is not "LOG".
 - **Bitmap Font Limits (Tofu Boxes)**: In-game chat and HUD toasts render using Keen's custom bitmap font textures, not system TrueType fonts. Non-ASCII characters like bullets (`•` / `U+2022`) or em-dashes (`—`) lack glyphs in SE fonts and render as blank missing-character "tofu" boxes. Always use plain ASCII characters (`- `, `*`, `->`, `[!]`) in client-facing text.
@@ -134,21 +152,23 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
 - **A wireframe sphere closes only at 20, 24, 36, 40, 60 or 72 steps** [HARD]: `MySimpleObjectDraw.DrawTransparentSphere` turns `wireDivideRatio` into a whole-number angle, `360 / steps` (`VRage.Game/MyMeshHelper.cs:22-56`), and closes only when that angle divides 90. 16 and 32 leave a slit from pole to pole and a gap round the middle; above 360 the angle is 0 and the game hangs.
 - **Culture-Invariant Numeric Parsing**: Servers run on diverse Windows system locales (e.g. `de-DE`, `fr-FR`) where decimals use commas (`3000,5`) instead of periods (`3000.5`). Always specify `CultureInfo.InvariantCulture` for all `float.Parse`, `int.Parse`, and `long.Parse` calls in commands and config parsers.
 
-### 7. Simulation Sim-Speed & Asynchronous Disk I/O
-- **Ban Synchronous Disk I/O on Game Thread**: Never call `File.AppendAllText`, `File.WriteAllText`, or blocking file streams on the game simulation thread. Disk contention or anti-virus scanning will cause sim-speed hitches.
-- **Thread Pool Offloading**: Offload dedicated audit logs and file writes to `ThreadPool.QueueUserWorkItem` with a dedicated lock object to ensure sequential writes without stalling the simulation.
+---
 
-### 8. Torch RPC Interception & Fallback Etiquette
+## 12. Torch RPC Interception & Fallback Etiquette
 - **Never Swallow Player Clicks on Missing State**: When writing Torch prefix patches that intercept Keen network RPCs (e.g. `RemoveBlocksBuiltByID`), always return `true` (allow vanilla execution) if sender identity resolution fails (`senderIdentityId == 0L`). Returning `false` silently drops player input with zero feedback and no server logs.
 
-### 9. Torch Concealment and Mod Blocks
+---
+
+## 13. Torch Concealment and Mod Blocks
 GVK runs Torch Concealment (gvk-server-config `Instance/Concealment.cfg`: conceal past 5 km from every player, reveal within 4 km, production grids included). What it does to a grid, read in TorchAPI/Concealment `Concealment/ConcealGroup.cs` at 68dda3b [HARD]:
 - **Projectors switch off**: every projector holding a projection is set `Enabled = false` and switched back on at reveal. The plugin keeps that list in memory only, so a restart while concealed leaves those projectors off. A mod watching the projector's `Enabled` or `IsWorking` sees it stop.
 - **Updates stop, the entity stays**: the grid and every child entity leave the update lists (`MyEntities.UnregisterForUpdate` and the game logic's own `UnregisterForUpdate()`) and get entity flag `(EntityFlags)4`, a bit the game's enum doesn't use. Nothing leaves the scene or closes. Block game logic (`UpdateBeforeSimulation100` and the rest) stops; a mod's session component keeps running.
 - **Treat a concealed grid as paused, not gone**: detect it with `(grid.Flags & (EntityFlags)4) != 0` (or a block's own update stamp going stale, for other freeze plugins), keep its jobs and state, and carry on at reveal. GV-MnM's job pause does this (PR #12).
 - **Testing it in setk**: `MyAPIGateway.Entities.UnregisterForUpdate` alone does not stop a block's game logic [SOFT, seen in setk], and the whitelist bars `IMyGameLogicComponent.UnregisterForUpdate` (setk lint MDK01 [HARD]), so a test command can copy only the flag and the entity unregister.
 
-### 10. Reading Ship Core Framework From a Mod
+---
+
+## 14. Reading Ship Core Framework From a Mod
 Read in the Workshop copy of 3552595651, `Data/Scripts/ShipCoreFramework/` [HARD]; GV-MnM's `ModScripts/ShipCore.cs` does all of this:
 - **The raw API needs neither client file** (`ApiData.cs`, `SCF_ModAPIClient.cs`). The server sends `MyTuple<int, int, Func<int, Func<object, object>>>` (version, role, method factory) on mod message 3217652398, once, from `BeforeStart` (`API/ModAPI.cs`, `Session/Session.Run.cs`), so register the handler in `LoadData`. Each method returns a boxed `MyTuple<int, object>`: a status (0 is success) and a primitive or `SerializeToBinary` bytes (`API/ModAPI.Readiness.cs`). Method 10 is a grid's core, 11 a core by subtype; a `[ProtoContract]` class with only `[ProtoMember(1)] string SubtypeId` reads either.
 - **An unknown subtype returns the no-core profile, not an error** (`Config/ModConfig.cs`, `GetShipCoreByTypeId`), and so does a grid without a core. To catch a typo in a config, compare the returned `SubtypeId` with the one you asked for.
@@ -156,3 +176,24 @@ Read in the Workshop copy of 3552595651, `Data/Scripts/ShipCoreFramework/` [HARD
 - **The 30 s grace after losing a core needs another core block on the grid or its subgrids** (`Server/Components/GroupComponent.Lifecycle.cs:53-59`, `:453-460`). With none left, such as on a missile that has separated or a ship whose only core was destroyed, the no-core limits apply almost at once.
 - **Removing one block switches off every projector on that grid** (`Server/Enforcement/Utils.BlockActions.cs:18-66`): the Delete punishment, placing over a limit and refused cores all do it. Anything that builds from a projection stops there until someone turns the projector back on.
 - **Core count limits let extra cores through at a restart** [HARD for the cause; seen in the setk engine 2026-12-26: 6 heavy cores with a limit of 4 stayed 6]. At world load the first scan runs on worker threads and queues its counts for the game thread, and each core is checked before those counts land (`Session/Session.Run.cs:38-55`, `Server/Managers/PerFactionManager.cs:578-582`, `Server/Components/CoreComponent.Authority.cs:136-142`). Per-player, per-faction and manifest limits all do this. Don't take a world's core count after a restart as proof that a limit works or fails; test it by placing a core.
+
+---
+
+## 15. Comments & Documentation Budget
+Applies to every C# file in a GVK repo: Torch plugins, game mods and PB scripts. The budget wins wherever the two parts below seem to disagree.
+
+### XML documentation
+- Always write XML-style documentation comments (`/// <summary>`, `/// <param>`, `/// <returns>`) on all classes, structs, enums, public/internal methods, constructors, and key properties across all C# projects (Torch plugins, game mods, and PB scripts) — but keep each doc within the length budget below. Short and complete beats long and ignored.
+- Ensure XML summaries explain the practical purpose of the component or method, describe any parameter units (e.g. m/s, frames, meters), and note any Keen/engine quirks or workarounds being addressed — in as few lines as the budget allows.
+- Keep internal/inline `//` comments focused on non-obvious algorithms, edge cases, and performance considerations, within the budget.
+
+### The budget (anti-bloat rules)
+Comment bloat compounds: every AI agent pass historically added prose on top of prior prose, pushing worked files past 30% comment lines. These rules cap that. Violations get trimmed on sight.
+
+- **Comments explain "why" for non-obvious logic only.** Never narrate *what* the adjacent code does, and never narrate *history*. No "Previously this did X", no `// FIX:` story paragraphs, no review or finding ids (`// C4:`, `U5`), no bug-narrative essays, no dated changelog comments ("removed 2026-08"). Bug history belongs in git commit messages; design discussion belongs in README.md, not the .cs file.
+- **XML doc budget**: `<summary>` max 3 lines for methods/properties/fields (1-2 preferred); max 6 lines for classes/enums. `<param>`/`<returns>`: one short line each, and only when the name doesn't already say it.
+- **Inline comment budget**: single-line `//` comments preferred. Multi-line block comments or banner rulers (`// ----`) only for genuine multi-step algorithm warnings, and at most one per method.
+- **Cross-system dependency comments are the one mandatory exception**: any code whose correctness depends on another system (MES spawn configs, other GVK scripts, plugin settings, SBC definitions) always gets a one-line inline comment, e.g. "Friendly NPC structure protection lives in GVK_Derelicts MES config - do not remove this allow." These are never trimmed away.
+- **Redundancy ban**: if the comment restates the code line it sits on (`info.Amount = 0f; // block PvP`), delete it unless it adds units, a quirk explanation, or a dependency warning.
+- **Agent behavior - the teeth**: When modifying existing code, agents must NOT expand, re-word, or add to existing comments unless the logic change makes them wrong. Trim opportunistically: any comment touched during an edit must comply with this budget. Treat the budget as a hard ceiling - if a summary needs more lines to be clear, the method probably needs splitting, not more prose.
+- **Design rationale relocation**: design discussion longer than the budget that is still worth keeping goes into a "Design Notes" subsection for that script in the repo's README.md.

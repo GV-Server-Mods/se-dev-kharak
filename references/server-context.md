@@ -1,9 +1,7 @@
 # Server Context: GV — Deserts of Kharak (GVK)
 
 ## 1. Core Philosophy
-- **100% Automated Governance**: Every server constraint (zone boundaries, KOTH restrictions, safezone anti-stacking, grid limits) is enforced through active ModAPI systems rather than admin policing.
-- **Player-Centric Simplicity**: Straightforward, frictionless rules that let players focus on desert survival and combat without cognitive overload.
-- **Lean Architecture (Zero Bloat)**: Keep mod count lean; solve problems with optimized internal code rather than stacking bulky workshop mods.
+Rules enforced by code, simple rules, few mods: SKILL.md mandates 1, 6 and 7 hold them and why.
 
 ---
 
@@ -11,22 +9,28 @@
 - **Theme**: Homeworld: Deserts of Kharak single-planet rover-centric PvPvE.
 - **Terrain (Pertam Base)**: Custom graded highways, mountain passes, smoothed dunes, and traversable canyons.
 - **Voxel Resets**: Full voxel reset nightly, just before the midnight restart (Essentials `Restart 0000`); the server clock is Pacific, so midnight Pacific, 3 am Eastern (owner, 2026-11-15). It fills subterranean holes; station blocks more than 50 m below the surface, 5 m for solar and wind, are switched off and handed to Gaalsien after 5 minutes; ships and drills are exempt: `GVK_Settings/ModScripts/UndergroundMonitor.cs`).
+- **Kharak's geometry**: the planet (`PertamKharak`) has its corner at 0,0,0 in the save and 65536 m voxel storage, so its centre is exactly (32768, 32768, 32768); radius 30 km, hills +/-5%. Use that centre for any latitude, longitude or altitude math. GVK_Settings once used a hand-measured (33032, 32396, 32074), about 820 m off, which put map markers up to 1.5 km out (fixed in GVK_Settings 9f48b21). The satellite map texture `KharakMercator1080.dds` is equirectangular, its left edge a quarter turn (`MAP_LON_SHIFT` 0.25) round from -X.
 
 ---
 
 ## 3. Factions & Dynamic Alliance System
+### Factions and story
 - **Core Factions**:
   - `COALITION` (Coalition of the Northern Kiithid, Founder: Rachel S'jet, Starter Hub & Free Scrap Refiners)
   - `GAALSIEN` (Kiith Gaalsien, Founder: Khagaan, Hostile NPC Desert Raiders)
   - `DERELICT` (Hostile automated wreckage & defense relics)
   - `KOTH` (King of the Hill objective faction)
 - **Story setting** (owner, 2026-11-15): an alternate Deserts of Kharak before the campaign ends: Gaalsien unbeaten, the Coalition still preparing Operation Khadiim, the old sites (Khar Toba, Kalash Site) and the Jaraci Object (Primary Anomaly) known. `DERELICT` = wrecks of Kharak's old wars plus alien spacecraft pulled down by the Jaraci Object (in the Deserts of Kharak lore, Khar-Toba's reawakened Second Core and its hyperspace interference field; the Coalition doesn't know that yet, so NPCs and the bot treat it as a theory). In story COALITION-KHAANEPH is an uneasy truce (Friendly in game). Write NPC dialogue and lore to match; details in gvk-wiki `wiki/topics/kharak-story.md`.
+
+### Alliances
 - **Dynamic NPC Alliances**:
   - `SOBAN` (Kiith Soban, Founder: Soban the Red, mining Kiith)
   - `KHAANEPH` (Khaaneph Scavengers, Clanless southern nomads)
   - Players/Factions choose one-time alignment via `/alliance SOBAN` or `/alliance KHAANEPH`. Territory dynamically expands/contracts based on mission completions and asset destruction.
   - **Territory size** follows each alliance's Influence (`SOBAN_Influence`, `KHAANEPH_Influence`; clamped to 0-1200): under 200 = 10 km, 200-399 = 20 km, 400-599 = 30 km, 600-799 = 40 km, 800-999 = 50 km, 1000 and up = 55 km. Implemented in GVK-Derelicts `GVK-Alliance-Events-ZoneSize.sbc`; every change is announced in chat with its direction.
   - **Bases and their defense waves** (hub #653): a Base is claimed free from the contract board on its Base Site (Friendly standing, site inside the Territory, +50 Influence; a kill always costs its alliance 50). A damaged Base or Outpost calls a defense wave only while it has a target: `GVK-Universal-Trigger-DefensesManualSpawn-AllianceBase` and `-AllianceOutpost` carry `GVK-Universal-Condition-DefensesHasTarget`, because the wave spawns relative to the target and MES throws a NullReferenceException with none (owner, 2026-12-06). The call still uses one of the Base's `DefenseSpawn_Limit` waves. MES's board refresh hands the purge of the old contracts to the game thread but adds the new ones at once, so two refreshes in one pass list a contract twice for under 3 s (engine test); a claim accepted in that window failed once in the test. GVK adds no fix.
+
+### Faction relations and reputation
 - **NPC faction relations** (faction-to-faction, set at world build with the commands in §11). Turrets (vanilla and WeaponCore) use these, and so does MES when it rates one NPC against another, including fixed-gun line of fire and attacker conditions (MES 2.75.03 on the Workshop, PR #461 and PR #463). A pair with none set counts as Enemies, so set all 15:
 
   | Pair | Value |
@@ -41,12 +45,15 @@
 - **Identity reputation** (GVK-Settings `Factions.sbc`, what MES reads when an NPC rates a player; NPC-vs-NPC uses the table above): COALITION is static at 500 (Friendly to players, to the game and to MES since `67320b7`, PR #460); GAALSIEN and DERELICT are static at -1500; SOBAN and KHAANEPH start everyone at -1500 and stay non-static so AllianceRepHelper can set player reputation; KOTH is static at 0. GVK-Derelicts target profiles skip the factions each one leaves alone by tag, and its override profiles handle forced targets (GVK-Derelicts README note 47).
 - **Players and alliances** (AllianceRepHelper, workshop 3660799548, config in the world's `Storage\3660799548.sbm_AllianceRepHelper\AllianceRepHelper.cfg`): a new player faction gets -600 with SOBAN and KHAANEPH; `/alliance <TAG>` sets +1500 with the chosen one and -1500 with the other, for the faction and every member; a joining member copies the faction's values. World setting `ReputationDecayRate` is 0, so nothing decays.
 
+### NPC prefab rules
 - **NPC drone hangars are saved on Shoot On** (owner, 2026-12-06): every `ARYX_Small_Sidekick_Hangar_NPC` on an NPC prefab (the GAALSIEN and KHAANEPH Production Cruisers, the GAALSIEN Carrier, the `NST [KHAA] Carrier`) has WeaponCore's Shoot Mode on Shoot On (3), because on Auto (AI Controlled) a drone bay never launches at a grid. Set it in the prefab with se-dev-mes `wc_shootmode.py set --mode fire --subtypes ARYX_Small_Sidekick_Hangar_NPC`. The mode is the same one MES fixed guns need, but fixed guns use Mouse Control. A SETestKit run reads it as `WC_Shoot Mode=3` (GVK_Derelicts `tests/kharak/scenarios/khaa-production-cruiser.txt`); the engine never gives a drone bay a target, so launching is checked in game. A drone bay also needs to be saved switched on and fires only at the grid's focus target, which MES sets from the grid's behavior. The KHAANEPH Production Cruiser's and `NST [KHAA] Carrier`'s bays both launch in game (2026-12-25). The Carrier's needs GVK_Derelicts PR #152 (merged 2026-12-25, reaches the server with the next Workshop publish): four bays on, guns and beacon still off, and `GVK-Alliance-Carrier-Behavior-KHAANEPH` (Passive, enemy grids within 2 km). The `NST [SOBA] Carrier` has no drone bays and its guns are saved off (hub #924, open).
 - **NPC block replacement** (owner, 2026-12-10, hub #694): `GVK-Replacer-NPCWeapons` is enabled in all 8 production manipulation files, so production NPC grids built with player weapons spawn with their `_NPC` copies (same block type and size, keeping saved shoot mode). Coalition land transports (Transport A, Double Transport A and Transport B) keep their proprietary NPC reactors and NPC thrusters via the server's global block replacer (`Config-Grids.xml`); the dead `[IgnoreGlobalBlockReplacer:true]` in `GVK-PlanetaryCargoShip-Land-Manipulation` was deleted.
+
 ---
 
 ## 4. Zone Architecture (Distances from Crossroads Tower: 62495, 28019, 37195)
 - **Borders are the MES zone spheres** (GVK_Derelicts `GVK-Universal-Zone.sbc`): Zone 0 is the 20,000 m sphere around Crossroads; Zones 1, 2 and 3 are spheres of 57,043, 49,300 and 34,000 m around the Z3 centre (3569.33, 36772.94, 26952.63). The km ranges below hold at ground level; off the ground a border moves about 1.2 km per km of height. `GVK_NoPVPZone.cs`, the full-size refinery and assembler limits (`LimitedProdZone_Zones.cs`), the `/gvk` HUD and the siege seed all use the spheres; each script mirrors the numbers with a keep-in-sync comment.
+- **The zone profiles are the source of truth** for Z0-Z3: the zone nav HUD and every other display follow them; when they disagree, change the display.
 - **Zone 0 (0 – 20km)**: Safe Starter Hub.
   - Total immunity: `GVK_NoPVPZone.cs` zeroes all damage to blocks on grids inside 20 km, from any source (NPCs included).
   - Heavy production, large assemblers/refineries, advanced static drills, and sorter weapons disabled (`LimitedProdZone_*.cs`). Basic Refinery, Basic and Food assemblers, basic static drills, ToolCore ship tools and the Salvage Beam Turret permitted (Zone 0 sorter whitelist, hub #777).
