@@ -7,6 +7,7 @@
   - Implement automated unstuck / nudge routines: dampening/zeroing linear and angular velocities and nudging trapped grids along the local gravity up-vector.
   - Keep subgrid constraint counts and excessive suspension stiffness bounded to avoid physics feedback loops against terrain meshes.
 - **A Havok ray misses a convex shape it starts inside** [HARD, cast in the 1.211.019 server's own `Havok.dll`; PhysicsOptimizations PR #3]: rays started at a large-grid small hydrogen thruster's flame dummy, 0.1 m past the block, never hit the block touching the nozzle, so the flame did no damage. Start the ray inside your own block and skip hits on that block.
+- **A contact callback names two bodies in one fixed order and reaches both grids** [HARD, decompiled 1.211.019]: for one of them, body 1 is itself. Get the other with `GetOtherEntity(grid)` (`MyPhysicsExtensions.cs:139-163`), or half of all pairs are ignored. A grid also gets at most 10 callbacks, or 1 with 5 blocks or fewer (`MyGridPhysics.cs:2739-2747`), so a grid touching many things can miss a pair; count on damage events for those.
 
 ---
 
