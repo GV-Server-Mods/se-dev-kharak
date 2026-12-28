@@ -40,7 +40,7 @@ GVK is a Space Engineers 1 dedicated server: single-planet, rover-centric PvPvE 
 ## Facts every task needs
 
 - **Crossroads Tower (origin of every zone distance)**: `GPS:Crossroads Tower:62495:28019:37195:`
-- **Zones** (MES spheres; ground-level distances from Crossroads Tower; full rules in `server-context.md` §4):
+- **Zones** (MES spheres; ground-level distances from Crossroads Tower; full rules in `server-context.md` §4). To place a coordinate in a zone, test it against the spheres in §4, not its distance from Crossroads: the km ranges hold only at ground level, and the Zone 1-3 spheres are centred on the Z3 centre, not on Crossroads.
   - **Zone 0 (0 – 20 km)**: Safe Starter Hub. No damage to grids from any source; weapons and large production disabled (basic production works); non-siegable shields.
   - **Zone 1 (20 – 35 km)**: PvE & Salvage (Season 11). Small derelicts, weapons/drills enabled, large production disabled, no PvP in or out; player shields non-siegable.
   - **Zone 2 (35 – 50 km)**: Contested Desert. Medium derelicts, large-scale production unlocked.
