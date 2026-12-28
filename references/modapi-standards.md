@@ -1,6 +1,17 @@
 # Space Engineers ModAPI C# & Torch Plugin Standards
 
-Contents: §1 physics and Havok; §2 performance (60 TPS); §3 multiplayer sync and persistence; §4 Torch PatchManager; §5 client plugins; §6 terminal controls and block access; §7 exceptions; §8 blocks, grids and links; §9 memory and static state; §10 PCU and ownership; §11 client UI and text; §12 Torch RPC patches; §13 Torch Concealment; §14 reading Ship Core Framework; §15 comments and documentation budget
+Contents: review checklist (below); §1 physics and Havok; §2 performance (60 TPS); §3 multiplayer sync and persistence; §4 Torch PatchManager; §5 client plugins; §6 terminal controls and block access; §7 exceptions; §8 blocks, grids and links; §9 memory and static state; §10 PCU and ownership; §11 client UI and text; §12 Torch RPC patches; §13 Torch Concealment; §14 reading Ship Core Framework; §15 comments and documentation budget
+
+## Review checklist
+Review GVK C# in this order: the early checks catch the findings that matter most, and each points at the section with the detail.
+1. **Which target is it?** A mod (`Data/Scripts`, MDK2 `ModScripts`) compiles against Keen's ModAPI whitelist; a Torch or client plugin doesn't. Mixing the two is the commonest slip: `System.IO.File` and `ThreadPool` work in a plugin and fail to compile in a mod, since neither is on the whitelist (`VRage.Scripting/MyScriptWhitelist.cs:110-111` lists the allowed System types, `:180-182` the threading ones; `MySpaceGameDefaultIlChecker.cs:112`, decompiled 1.211) [HARD]. Mods log with `MyLog.Default.WriteLineAndConsole`, write files with `MyAPIGateway.Utilities.WriteFileIn*Storage` and run background work with `MyAPIGateway.Parallel`, as GVK_Settings `ModScripts` do.
+2. **Does it compile?** Check each game API call against the decompiled signature (`~/.se-dev/game-code`) rather than memory: `IMyUtilities.GetVariable<T>(string name, out T value)` returns a `bool` and has no one-argument form (`IMyUtilities.cs:344`). In a repo, `setk test` or the MDK2 build settles it.
+3. **Does something already enforce this?** The KOTH plugin, Ship Core, Block Restrictions or another GVK_Settings script may own the rule already (SKILL.md mandates 1 and 7). A second copy of a rule is a finding on its own.
+4. **Server only** (§3): state changes behind `IsServer`.
+5. **Hot path** (§2): no allocations, LINQ or closures per tick, stepped updates, squared distances, no disk I/O.
+6. **Who and where it hits** (§10): check each block's own `OwnerId` when a rule targets players (`BigOwners` counts only working blocks and misses mixed-owner grids), tell NPC owners from players, and test a range rule against each block's position, not only the grid's centre.
+7. **Cleanup** (§9): every event unhooked in `UnloadData`/`Close`, every static dictionary evicted.
+8. **Exceptions and comments** (§7, §15).
 
 ## 1. Physics, Havok & Voxel-Clang Mitigation (High Server Priority)
 - **Voxel Phasing & Solver Saturation**: High-speed rover impacts against voxels can tunnel rigid bodies past the surface, trapping them in continuous Havok collision solver loops (cratering server sim-speed to 0.2 and summoning Clang).
@@ -37,8 +48,9 @@ Sim speed is shared by every player on the server, so one slow handler slows eve
     ```
 
 ### Disk I/O off the game thread
-- **Ban Synchronous Disk I/O on Game Thread**: Never call `File.AppendAllText`, `File.WriteAllText`, or blocking file streams on the game simulation thread. Disk contention or anti-virus scanning will cause sim-speed hitches.
-- **Thread Pool Offloading**: Offload dedicated audit logs and file writes to `ThreadPool.QueueUserWorkItem` with a dedicated lock object to ensure sequential writes without stalling the simulation.
+- **No synchronous disk I/O on the game thread**: disk contention or anti-virus scanning stalls the tick, so `File.AppendAllText`, `File.WriteAllText` and blocking streams stay off it.
+- **Torch plugins**: queue audit logs and file writes on `ThreadPool.QueueUserWorkItem` behind a dedicated lock object, so writes stay in order without stalling the simulation.
+- **Mods**: neither `System.IO.File` nor `ThreadPool` compiles (review checklist, item 1). Log with `MyLog.Default.WriteLineAndConsole`, only on events and never per tick, and write files with `MyAPIGateway.Utilities.WriteFileIn*Storage` from a cold path.
 
 ---
 

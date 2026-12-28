@@ -101,10 +101,21 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
 
 ## 6. Siegable Shield Generators & Siege Drives (Kamikaze's Mod)
 - **Shield Generators**: Replaces vanilla safezones. 250m radius, 1W power, refills the jetpack H2 of anyone inside (any switched-on safezone does; GVK_Settings `SafezoneH2.cs`). Non-siegable in Z0 (all shields) and Z1 (player shields only); siegable in Z2–Z3 (hub #640). Two types, Shield Generator (`SafeZoneBlock`) and Type II (`SafeZoneBlockReskin`, Economy2 DLC), share one Block Restrictions cap of 2 per faction and per player, station only, through the world cfg group `ShieldGenerators` (hub #771).
+- **Siege Drives**: built on a mobile grid within 3 km of the target Shield Generator, paid in Siege Chips carried in cargo on the drive's grid. A siege drains the shield in 30 min (100% to 0%); a shield recharges in 15 min (0% to 100%). Defenders end it by destroying the drive (marked with a red laser). If the defender switches the shield off or it loses power, the siege ends but the charge drops to 25% at most.
+- **Player shields and NPC shields follow different siege rules.** Answer with the row for the shield in question; a design that mixes them (an NPC Base Site's flat 25 chips quoted for a player shield) is wrong:
+
+  | | Player shield | NPC shield (alliance Bases included) |
+  |---|---|---|
+  | Cost to start a siege | Siege Chips equal to its charge % (100 at full) | A flat 25 chips, whatever its charge |
+  | Where it can be sieged | Zones 2-3 only (Z0 and Z1 player shields are non-siegable, hub #640) | Zones 1-3 (no shield in Z0) |
+  | Defender online | A member of its faction must be online; allies can't be sieged | Nobody needs to be online |
+  | Charge | Starts at 25% when switched on; comes back at 25% after reaching 0% | Starts at 100%; stays down once sieged to 0% (an alliance Base's Restore Base contract brings it back) |
+
+  Sources: gvk-wiki `wiki/topics/shields-and-sieges.md` (siege table, from GVK_SiegeableSafeZones_NPC `SiegeLogic.cs` and `SiegableSafeZoneConfig.xml`, `SiegeConsumptionAmt` -1, NPC `NPCSiegeConfig` 25) [HARD].
+
+### Block Restrictions traps (it holds the shield cap)
 - **Block Restrictions never scans a grid that spawns already unowned**: it queues a grid's blocks when the owner changes, and an unowned grid starts and stays at owner 0 (`Entity.cs` 353-358, 1113-1128, Workshop 2053202808). Banned blocks on such a grid stay until its ownership changes or a block is added, so a test of the unowned rules spawns the grid owned, then transfers it to nobody [HARD].
 - **Block Restrictions keeps a group's slots taken when a whole grid is deleted** (admin delete, cleanup, hangar store), until a restart. Its first handler forgets the blocks after lowering only the per-block counts, and the one that lowers group counts runs when the grid's block list is already empty (`BlockRestrictions.cs:1211`, `Entity.cs:987`) [HARD, reproduced in the engine]. GVK_Settings works around it for shields (PR GVK-Settings#942; hub #944 removes that once the mod is fixed). Any other group limit still has it.
-- **Siege Drives**: Built on mobile grids within 3km of target Shield Generator. Costs Siege Chips equal to the shield's charge % (100 at full); an NPC shield costs a flat 25.
-- **Siege Timing**: 30-min drain time (100% to 0%), 15-min recharge time (0% to 100%). Defenders must destroy the attacking Siege Drive (marked with red laser).
 
 ---
 

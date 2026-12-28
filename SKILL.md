@@ -45,6 +45,7 @@ GVK is a Space Engineers 1 dedicated server: single-planet, rover-centric PvPvE 
   - **Zone 1 (20 – 35 km)**: PvE & Salvage (Season 11). Small derelicts, weapons/drills enabled, large production disabled, no PvP in or out; player shields non-siegable.
   - **Zone 2 (35 – 50 km)**: Contested Desert. Medium derelicts, large-scale production unlocked.
   - **Zone 3 (> 50 km)**: Deep Desert / Gaalsien Heart. Heavy military wrecks, Gaalsien convoys, full uncapped warfare.
+- **Shield Generators**: 2 per faction (both types share the cap), station only. A siege on a player shield costs Siege Chips equal to its charge % and works only in Zones 2-3; an NPC shield (alliance Bases included) costs a flat 25 and can be sieged in Zones 1-3. Full rules: `server-context.md` §6.
 - **Issue tracker (the hub)**: every GVK issue lives in `GV-Server-Mods/GVK-Settings`, including Kharak bugs in shared repos (`gh issue ... -R GV-Server-Mods/GVK-Settings`). Kharak-only repos have Issues disabled. Shared `GV-*` repos, plugins, MES and other people's mods have their own trackers, but agents file on the hub only (`owner-workflow.md` §3). Board: org project "GVK Server" (#1). Labels, Component field, season milestones and old-issue mapping: `Docs/agents/` in GVK-Settings.
 - **GVK wiki** (`C:\Users\blayl\source\repos\gvk-wiki`, private; read `index.md` first): history, decisions and their reasons, season plans, detailed system pages, what the Steam guide gets wrong. This skill keeps the short current state; when a current fact changes, update both in the same session (rules in the wiki's `AGENTS.md`).
 
@@ -56,7 +57,7 @@ GVK is a Space Engineers 1 dedicated server: single-planet, rover-centric PvPvE 
 | :--- | :--- |
 | Design or balance a gameplay system; answer a question about how the server works | [`server-context.md`](./references/server-context.md): §3 factions, alliances, NPC relations and reputation; §4 zones; §5 grid classes and core limits; §6 shields and sieges; §7 KOTH; §8 offline safezones and cleanup; §9 economy; §10 logistics (MnM, Grid Defender, beacons) |
 | Season start, world build, admin commands, a Torch load failure | [`server-context.md`](./references/server-context.md) §11 |
-| Write or review mod or Torch plugin C# | [`modapi-standards.md`](./references/modapi-standards.md) (contents at its top; §15 before writing any comment) |
+| Write or review mod or Torch plugin C# | [`modapi-standards.md`](./references/modapi-standards.md) (start with its review checklist; §15 before writing any comment) |
 | Edit an `.sbc` or ModAdjuster file; block recipes, build times, weapon or ammo costs; Kharak Arsenal ids | [`sbc-conventions.md`](./references/sbc-conventions.md): §1 SBC file layout; §2 XML quirks; §3 ModAdjuster; §4 build times, weapon and ammo costs, Kharak Arsenal |
 | Recolor a prefab or paint an NPC grid | [`faction-palette.md`](./references/faction-palette.md) |
 | Write or change a README or a design doc in a GVK repo | [`readme-standard.md`](./references/readme-standard.md) |
