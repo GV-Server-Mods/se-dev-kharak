@@ -96,6 +96,9 @@ Pulsar client plugins (GVK-ShipCamera) patch the game on each player's PC. Three
   Always prefer interfaces (`IMyBeacon`, `IMyTerminalBlock`, `IMyPowerProducer`) over concrete classes (`MyBeacon`). Interfaces guarantee seamless support for modded blocks, DLC variants, and framework expansions without hardcoded subtype IDs.
 - **Keep a terminal action valid for `ButtonPanel` if scripts should reach it**: a programmable block's `GetActionWithName` and `ApplyAction` return only actions valid for that toolbar type (`MyTerminalControlFactoryHelper.cs` 67-84), so an action whose `InvalidToolbarTypes` lists every type does nothing from a script, with no error [HARD].
 
+- **"Are these two grids docked?" is a question for the Physical group** [HARD, decompiled 1.211.019]. A locked landing gear makes only a Physical link (`MyLandingGear.cs:1218`), and so does a connector with Trading Mode on at either end (`MyShipConnector.cs:2056-2060`). Other connectors add Logical; rotors, pistons and suspensions add Logical and Mechanical (`MyMechanicalConnectionBlockBase.cs:757-760`). A grid locked to voxels has no link: ask its landing gear.
+- **People aboard are in `MyCubeGrid.OccupiedBlocks`** (passengers, cryo sleepers, players who logged off in a seat); the control system knows only who steers.
+
 ### 3. Hot-Path Optimization (DamageSystem & Ticks)
 - **DamageSystem Target Realities**: `RaiseAfterDamageApplied` / `RegisterAfterDamageHandler` fires thousands of times per second during combat (every grinder tick, deformation pulse, and fragment impact).
   - In Keen's engine, grid damage events **exclusively pass concrete `MySlimBlock` targets**. Fat blocks (`MyCubeBlock`) and `MyCubeGrid` instances are never passed to this event.
