@@ -74,9 +74,12 @@ When the owner says "publish <mod>", update its existing Steam Workshop item wit
 
 1. Run `Publish-GvkMod.ps1 <repo or project>` (a dry run). It stops on uncommitted or unpushed work, a stale deployed copy, a missing thumbnail, a missing Workshop ID, or a SEWT failure, and lists the commits since the item's last Workshop update.
 2. Draft the change note from those commits, for players: load `elements-of-style` first. Only what players see or feel; no file, script or subtype names, commit SHAs or issue numbers. Steam BBCode: `[list][*]...[/list]`, one line per change. Write it to a UTF-8 file (no BOM) outside the mod folder.
-3. Show the owner the dry-run summary (item, visibility, tags) and the note, and wait for "go". The owner's go covers that note and that commit only.
-4. Run it again with `-Message <file> -Go`. It tags the commit `workshop-<yyyyMMdd-HHmm>` and pushes the tag.
-5. Log it in the wiki (`log.md`: `publish | <mod> | Workshop <id> @<sha>`) and give the owner the item link.
+3. Look for release gates: a merged change can say what must happen before the next publish, such as a rehearsal or another mod shipping with it. The dry run doesn't check for these.
+   - Search the wiki: `grep -rniE "(before|with) (the |its )?next publish|before .*publish|ship .*together" wiki/seasons wiki/repos`, and read each hit that names this mod.
+   - Read the body of every pull request merged since the item's last `workshop-` tag for "before publishing", "ship together" or a test to run first.
+4. Show the owner the dry-run summary (item, visibility, tags), the note and every gate still open, each with what it asks for (or "no open gates"), and wait for "go". The owner's go covers that note and that commit only.
+5. Run it again with `-Message <file> -Go`. It tags the commit `workshop-<yyyyMMdd-HHmm>` and pushes the tag.
+6. Log it in the wiki (`log.md`: `publish | <mod> | Workshop <id> @<sha>`) and give the owner the item link.
 
 - **The dry run still builds**, so it overwrites `Mods\<ProjectName>`, which may be the build the owner is testing; only the Steam upload is dry [HARD, `Publish-GvkMod.ps1` section 2]. `-SkipBuild` runs the other checks on the copy already deployed, but no longer proves it matches the commit: compare the two first. `-AllowDirty` skips both the uncommitted and the unpushed check.
 - `-Visibility Public` (or `Unlisted`, `FriendsOnly`, `Private`) changes visibility, only when the owner asks. Never suggest making an unlisted GVK item public: they borrow other authors' content and stay unlisted under fair-use agreements with those authors (owner, 2026-11-21). SEWT can't rename an item; titles are edited on Steam.
