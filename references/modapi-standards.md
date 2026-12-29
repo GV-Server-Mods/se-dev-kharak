@@ -47,6 +47,8 @@ Sim speed is shared by every player on the server, so one slow handler slows eve
     if (slim?.CubeGrid == null) return;
     LastDamageTimes[slim.CubeGrid.EntityId] = DateTime.UtcNow;
     ```
+- **`MyDamageInformation.AttackerId` can be a player's identity id, not an entity id** [HARD, ToolCore `SessionLogic.cs`, `DoDamage(..., ownerId)`]: ToolCore hurts characters and loose items with the tool owner's identity, so `GetEntityById` returns null, and a handler that takes "no entity" for environment damage lets it through. `id >> 56 == 2` marks an identity (`MyEntityIdentifier.GetIdObjectType`).
+- **A grind can come from a conveyor sorter** [HARD, ToolCore `GridUtils.cs`]: ToolCore grinds blocks with the tool block's entity id, and that block is an `IMyConveyorSorter`, so `as IMyShipGrinder` misses it. Read the owner from `IMyCubeBlock`.
 
 ### Disk I/O off the game thread
 - **No synchronous disk I/O on the game thread**: disk contention or anti-virus scanning stalls the tick, so `File.AppendAllText`, `File.WriteAllText` and blocking streams stay off it.
