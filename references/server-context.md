@@ -141,7 +141,7 @@ A grid's class is determined by its Core Beacon. Points: Utility Points (**UPs**
 - **CUs (Construction Units)** & **RUs (Resource Units)**: Core ingots for advanced weaponry and tech.
 - **Tech Components**: `[Tech] Igniter`, `[Tech] Grav. Reflector`, `[Tech] Bolt Carrier`, `[Tech] Gun Cradle`, `[Tech] Launch Assem.`, `[Tech] Particle Emit.`, `[Tech] Data Core`. `Turbo Encabulator` is not one: no block, recipe or store uses it; it only drops from vote rewards and NPC cruiser loot (checked 2026-11-14).
 - **Scrap Refining**: NPC tech grinds into `[Scrap]` Tech; refined into exactly 75% of the tech's assembler cost in CUs and metals (owner, 2026-11-21) for free at Coalition Base (Z0), Skyport, Mastodon, Sevastopol, or Coalition mobile trade cruisers.
-- **Relic ammo is not sold in stores**, on purpose (owner, 2026-12-27): 480mm APHE, 50mm and 200mm (MAC) railgun rounds, Harpoon torpedo, Longsword MIRV, Plasma Charge and Falcon drone. Players mostly find it in Zone 3 wrecks. Flares are not relic ammo and are sold.
+- **Relic ammo is not sold in stores**, on purpose (owner, 2026-12-27): 480mm APHE, 50mm and 200mm (MAC) railgun rounds, Harpoon torpedo, Longsword MIRV, Plasma Charge and the Marmot Gunship (the Burrow Drone Bay's drone). Players mostly find it in Zone 3 wrecks. Flares are not relic ammo and are sold.
 
 ---
 
