@@ -43,6 +43,11 @@ Content\Data\
 - **Symptom**: a larger value throws `OverflowException: Value was either too large or too small for a UInt16` in the definitions read, and the game skips the **whole mod** at world load with `MOD_CRITICAL_ERROR ... MOD SKIPPED, Cannot load definition file`. The file it names is just where the loader stopped, not the one at fault: search `SpaceEngineers.log` for `Exception during objectbuilder read` for the real error.
 - **Rule**: for more than 65,535 of one component, split it into several entries of the same subtype (vanilla repeats subtypes the same way). Before a build, check that no `Count` is above 65,535.
 
+### Swapping One Item for Another Takes One Recipe [HARD, decompiled 1.211.019]
+- **Rule**: one blueprint (A to B) with `<IgnoreEfficiencyMultiplier>true</IgnoreEfficiencyMultiplier>`. Disassembling gives A back.
+- **Never add the opposite blueprint (B to A) when both items have `MinimalPricePerUnit` -1.** The game prices such an item from its recipe's ingredients (`MyMinimalPriceCalculator.CalculateItemMinimalPrice`), so the two items ask each other for a price without end.
+- **Without the flag the swap is not 1:1.** An assembler divides the ingredients by the world's efficiency setting (`MyAssembler.FinishAssembling`), so at x3 one A makes three B. Disassembling divides the same way.
+
 ---
 
 ## 3. ModAdjuster File Layout Convention
